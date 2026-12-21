@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management System</title>
+    <link rel="stylesheet" href="Design.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for native Microsoft Excel (.xlsx) Export & Import -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#172033',
+                            950: '#0b1120',
+                        },
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+</head>
+
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Header -->
+    <header
+        class="lg:hidden no-print bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white">
+                <i data-lucide="boxes" class="w-4 h-4"></i>
+            </div>
+            <span class="font-semibold text-sm tracking-tight text-slate-900">Inventory Management System</span>
+        </div>
+        <button id="mobileMenuBtn" class="p-2 rounded-md text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar"
+        class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+        <!-- Brand -->
+        <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-slate-900 flex items-center justify-center text-white shrink-0 shadow-xs">
+                <i data-lucide="boxes" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-semibold text-sm text-slate-900 truncate leading-tight">Inventory Management</h1>
+                <p class="text-[11px] text-slate-500 font-medium tracking-wide uppercase">Operations Console</p>
+            </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+            <button data-view="dashboard"
+                class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-900 bg-slate-100">
+                <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-600"></i>
+                Overview
+            </button>
+            <button data-view="inventory"
+                class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <span class="flex items-center gap-3">
+                    <i data-lucide="package" class="w-4 h-4 text-slate-500"></i>
+                    Inventory Catalog
+                </span>
+                <span id="sidebarItemCount"
+                    class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <button data-view="alerts"
+                class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <span class="flex items-center gap-3">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-slate-500"></i>
+                    Stock Alerts
+                </span>
+                <span id="sidebarAlertCount"
+                    class="text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full hidden">0</span>
+            </button>
+            <button data-view="history"
+                class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i data-lucide="history" class="w-4 h-4 text-slate-500"></i>
+                Audit Log
+            </button>
+
+            <div class="pt-4 mt-4 border-t border-slate-100">
+                <p class="px-3 mb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Data & Office
+                    Export</p>
+                <button onclick="exportToExcel()"
+                    class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-emerald-700 hover:bg-emerald-50 transition-colors">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                    Export Excel (.xlsx)
+                </button>
+                <button onclick="exportToCSV()"
+                    class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>
+                    Export CSV
+                </button>
+                <button onclick="triggerImport()"
+                    class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+                    Import Excel / CSV
+                </button>
+                <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv" class="hidden"
+                    onchange="handleFileImport(event)">
+            </div>
+        </nav>
+
+        <!-- Storage Status Footer -->
+        <div class="p-4 border-t border-slate-100 bg-slate-50/70">
+            <div class="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+                <span class="flex items-center gap-1.5 font-medium text-slate-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Local Auto-Save
+                </span>
+                <span id="lastSavedTime" class="text-[11px]">Active</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">All records persist in browser storage & export
+                cleanly to Microsoft Excel.</p>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 flex flex-col">
+        <!-- Top Action Bar -->
+        <div
+            class="no-print bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h2 id="pageTitle" class="text-lg font-semibold text-slate-900 tracking-tight">Overview</h2>
+                <p id="pageSubtitle" class="text-xs text-slate-500 mt-0.5">Real-time summary of stock valuation,
+                    movement, and replenishment needs.</p>
+            </div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <button onclick="exportToExcel()"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-2xs">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    Save Excel (.xlsx)
+                </button>
+                <button onclick="openItemModal()"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 transition-all shadow-2xs">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    Add New Item
+                </button>
+            </div>
+        </div>
+
+        <!-- Dynamic View Container -->
+        <div class="p-4 sm:p-8 flex-1 max-w-7xl w-full mx-auto">
+
+            <!-- VIEW 1: DASHBOARD OVERVIEW -->
+            <section id="view-dashboard" class="space-y-6 fade-in">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-medium uppercase tracking-wider">Total Valuation</span>
+                            <i data-lucide="dollar-sign" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <div id="kpiTotalValue" class="text-2xl font-semibold text-slate-900 tracking-tight">$0.00</div>
+                        <p class="text-xs text-slate-500 mt-1">At current unit cost</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-medium uppercase tracking-wider">Total Units in Stock</span>
+                            <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <div id="kpiTotalUnits" class="text-2xl font-semibold text-slate-900 tracking-tight">0</div>
+                        <p id="kpiTotalSkus" class="text-xs text-slate-500 mt-1">Across 0 active SKUs</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-medium uppercase tracking-wider">Low Stock Alerts</span>
+                            <i data-lucide="alert-circle" class="w-4 h-4 text-amber-500"></i>
+                        </div>
+                        <div id="kpiLowStock" class="text-2xl font-semibold text-amber-600 tracking-tight">0</div>
+                        <p class="text-xs text-slate-500 mt-1">Below reorder threshold</p>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+                        <div class="flex items-center justify-between text-slate-500 mb-3">
+                            <span class="text-xs font-medium uppercase tracking-wider">Out of Stock</span>
+                            <i data-lucide="x-circle" class="w-4 h-4 text-rose-500"></i>
+                        </div>
+                        <div id="kpiOutStock" class="text-2xl font-semibold text-rose-600 tracking-tight">0</div>
+                        <p class="text-xs text-slate-500 mt-1">Requires immediate PO</p>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-sm font-semibold text-slate-900">Inventory Value by Category</h3>
+                                <p class="text-xs text-slate-500">Distribution of capital across product groups</p>
+                            </div>
+                        </div>
+                        <div class="h-64 relative">
+                            <canvas id="categoryValueChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs flex flex-col">
+                        <h3 class="text-sm font-semibold text-slate-900 mb-1">Stock Health Breakdown</h3>
+                        <p class="text-xs text-slate-500 mb-4">SKU availability status</p>
+                        <div class="h-52 relative flex-1 flex items-center justify-center">
+                            <canvas id="stockStatusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity & Critical Items -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-semibold text-slate-900">Recent Stock Movements</h3>
+                            <button onclick="switchView('history')"
+                                class="text-xs font-medium text-brand-600 hover:text-brand-700">View all</button>
+                        </div>
+                        <div id="dashboardRecentLogs" class="divide-y divide-slate-100"></div>
+                    </div>
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-semibold text-slate-900">Attention Required</h3>
+                            <button onclick="switchView('alerts')"
+                                class="text-xs font-medium text-brand-600 hover:text-brand-700">Manage alerts</button>
+                        </div>
+                        <div id="dashboardAlertsList" class="divide-y divide-slate-100"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: INVENTORY CATALOG -->
+            <section id="view-inventory" class="hidden space-y-4 fade-in">
+                <!-- Filter & Search Bar -->
+                <div
+                    class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <div class="relative flex-1 max-w-md">
+                        <i data-lucide="search"
+                            class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="searchInput" oninput="renderInventoryTable()"
+                            placeholder="Search by SKU, name, supplier, or location..."
+                            class="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="categoryFilter" onchange="renderInventoryTable()"
+                            class="text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                            <option value="ALL">All Categories</option>
+                        </select>
+                        <select id="statusFilter" onchange="renderInventoryTable()"
+                            class="text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                            <option value="ALL">All Statuses</option>
+                            <option value="IN_STOCK">In Stock</option>
+                            <option value="LOW_STOCK">Low Stock</option>
+                            <option value="OUT_OF_STOCK">Out of Stock</option>
+                        </select>
+                        <button onclick="resetFilters()"
+                            class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg hover:bg-slate-100 transition-colors">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3 px-4 cursor-pointer hover:text-slate-800"
+                                        onclick="sortTable('sku')">SKU</th>
+                                    <th class="py-3 px-4 cursor-pointer hover:text-slate-800"
+                                        onclick="sortTable('name')">Item Name & Supplier</th>
+                                    <th class="py-3 px-4 cursor-pointer hover:text-slate-800"
+                                        onclick="sortTable('category')">Category</th>
+                                    <th class="py-3 px-4">Location</th>
+                                    <th class="py-3 px-4 text-right cursor-pointer hover:text-slate-800"
+                                        onclick="sortTable('quantity')">Qty</th>
+                                    <th class="py-3 px-4 text-right cursor-pointer hover:text-slate-800"
+                                        onclick="sortTable('unitCost')">Unit Cost</th>
+                                    <th class="py-3 px-4 text-right">Total Value</th>
+                                    <th class="py-3 px-4 text-center">Status</th>
+                                    <th class="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyTableState" class="hidden py-12 text-center">
+                        <div
+                            class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                            <i data-lucide="package-search" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-900">No inventory items found</p>
+                        <p class="text-xs text-slate-500 mt-1">Try adjusting your search or filters, or add a new item.
+                        </p>
+                    </div>
+                    <div
+                        class="bg-slate-50/60 border-t border-slate-200 px-4 py-3 flex items-center justify-between text-xs text-slate-500">
+                        <span id="tableSummaryText">Showing 0 items</span>
+                        <span>Tip: Use <strong>Export Excel (.xlsx)</strong> to open in Microsoft Office</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 3: STOCK ALERTS -->
+            <section id="view-alerts" class="hidden space-y-4 fade-in">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-900">Replenishment Queue</h3>
+                            <p class="text-xs text-slate-500">Items currently at or below their configured reorder
+                                point.</p>
+                        </div>
+                        <button onclick="exportAlertsToExcel()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                            Export PO List (.xlsx)
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3 px-5">SKU</th>
+                                    <th class="py-3 px-5">Item</th>
+                                    <th class="py-3 px-5">Supplier</th>
+                                    <th class="py-3 px-5 text-right">Current Qty</th>
+                                    <th class="py-3 px-5 text-right">Reorder Point</th>
+                                    <th class="py-3 px-5 text-center">Severity</th>
+                                    <th class="py-3 px-5 text-right">Quick Restock</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alertsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyAlertsState" class="hidden py-12 text-center">
+                        <div
+                            class="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3 text-emerald-600">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-900">All stock levels are healthy</p>
+                        <p class="text-xs text-slate-500 mt-1">No items are currently below their reorder threshold.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: AUDIT LOG -->
+            <section id="view-history" class="hidden space-y-4 fade-in">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-900">Inventory Audit Trail</h3>
+                            <p class="text-xs text-slate-500">Chronological record of all additions, adjustments,
+                                imports, and removals.</p>
+                        </div>
+                        <button onclick="clearHistoryPrompt()"
+                            class="text-xs font-medium text-slate-500 hover:text-rose-600 transition-colors">Clear
+                            Log</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr
+                                    class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3 px-5">Timestamp</th>
+                                    <th class="py-3 px-5">Action</th>
+                                    <th class="py-3 px-5">SKU</th>
+                                    <th class="py-3 px-5">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyHistoryState" class="hidden py-12 text-center text-xs text-slate-500">No audit records
+                        yet.</div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ADD / EDIT ITEM MODAL -->
+    <div id="itemModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="modalTitle" class="text-base font-semibold text-slate-900">Add New Inventory Item</h3>
+                <button onclick="closeItemModal()"
+                    class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="itemForm" onsubmit="saveItem(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editItemId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">SKU Code *</label>
+                        <input type="text" id="fieldSku" required placeholder="e.g. EL-1004"
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Category *</label>
+                        <input type="text" id="fieldCategory" list="categorySuggestions" required
+                            placeholder="e.g. Electronics"
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+                        <datalist id="categorySuggestions">
+                            <option value="Electronics">
+                            <option value="Office Supplies">
+                            <option value="Hardware">
+                            <option value="Packaging">
+                            <option value="Raw Materials">
+                        </datalist>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Item Name *</label>
+                    <input type="text" id="fieldName" required placeholder="e.g. Wireless Barcode Scanner"
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Quantity *</label>
+                        <input type="number" id="fieldQty" min="0" required
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Reorder Point *</label>
+                        <input type="number" id="fieldReorder" min="0" required
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Unit Cost ($) *</label>
+                        <input type="number" id="fieldCost" min="0" step="0.01" required
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Supplier</label>
+                        <input type="text" id="fieldSupplier" placeholder="e.g. Apex Distribution"
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Storage Location</label>
+                        <input type="text" id="fieldLocation" placeholder="e.g. Aisle B · Rack 3"
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+                    </div>
+                </div>
+                <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                    <button type="button" onclick="closeItemModal()"
+                        class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-2xs">Save
+                        Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- QUICK STOCK ADJUSTMENT MODAL -->
+    <div id="adjustModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-slate-900">Adjust Stock Quantity</h3>
+                <button onclick="closeAdjustModal()" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="submitAdjustment(event)" class="p-5 space-y-4">
+                <input type="hidden" id="adjustItemId">
+                <div>
+                    <p id="adjustItemName" class="text-sm font-medium text-slate-900"></p>
+                    <p id="adjustCurrentStock" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <div class="flex p-1 bg-slate-100 rounded-lg">
+                    <button type="button" id="adjAddBtn" onclick="setAdjustType('ADD')"
+                        class="flex-1 py-1.5 text-xs font-medium rounded-md tab-active transition-all">Stock In
+                        (+)</button>
+                    <button type="button" id="adjRemoveBtn" onclick="setAdjustType('REMOVE')"
+                        class="flex-1 py-1.5 text-xs font-medium rounded-md text-slate-600 transition-all">Stock Out
+                        (−)</button>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Quantity Change</label>
+                    <input type="number" id="adjustAmount" min="1" value="1" required
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Reason / Reference</label>
+                    <input type="text" id="adjustReason" placeholder="e.g. PO #4021 received"
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeAdjustModal()"
+                        class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit"
+                        class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800">Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRM DIALOG -->
+    <div id="confirmModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 fade-in">
+            <h3 id="confirmTitle" class="text-sm font-semibold text-slate-900">Confirm Action</h3>
+            <p id="confirmMessage" class="text-xs text-slate-600 mt-1.5 leading-relaxed"></p>
+            <div class="mt-5 flex justify-end gap-2">
+                <button onclick="closeConfirmModal()"
+                    class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                <button id="confirmActionBtn"
+                    class="px-3.5 py-2 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-700">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast"
+        class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 fade-in">
+        <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMessage">Saved successfully</span>
+    </div>
+</body>
+<script src="Backend.js"></script>
+</html>
